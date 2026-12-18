@@ -1,3 +1,7 @@
+#ifndef DISCORD_CLIENT_ID
+#error Set the DiscordClientId MSBuild property to your Discord application ID.
+#endif
+
 #include <windows.h>
 #include <vector>
 #include <string>
@@ -250,7 +254,7 @@ int RunApplication(HINSTANCE hInstance) {
     }
 
     discord::Core* core = nullptr;
-    auto result = discord::Core::Create(YOUR_BOT_CLIENT_ID,
+    auto result = discord::Core::Create(DISCORD_CLIENT_ID,
         DiscordCreateFlags_Default,
         &core);
     if (result != discord::Result::Ok) {

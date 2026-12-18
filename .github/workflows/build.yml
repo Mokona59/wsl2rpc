@@ -14,8 +14,18 @@ jobs:
 
       - uses: microsoft/setup-msbuild@v3
 
+      - name: Validate Discord application ID
+        env:
+          DISCORD_CLIENT_ID: ${{ secrets.DISCORD_CLIENT_ID }}
+        run: |
+          if ($env:DISCORD_CLIENT_ID -notmatch '^[0-9]{17,19}$') {
+            throw 'Set the DISCORD_CLIENT_ID repository secret to your Discord application ID.'
+          }
+
       - name: Build Release
-        run: msbuild src/wsl2rpc.sln /m /p:Configuration=Release /p:Platform=x64
+        env:
+          DISCORD_CLIENT_ID: ${{ secrets.DISCORD_CLIENT_ID }}
+        run: msbuild src/wsl2rpc.sln /m /p:Configuration=Release /p:Platform=x64 /p:DiscordClientId=$env:DISCORD_CLIENT_ID
 
       - name: Upload executable and DLL
         uses: actions/upload-artifact@v4

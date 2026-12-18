@@ -127,6 +127,11 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
   </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(DiscordClientId)' != ''">
+    <ClCompile>
+      <PreprocessorDefinitions>DISCORD_CLIENT_ID=$(DiscordClientId);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="achievement_manager.cpp" />
     <ClCompile Include="activity_manager.cpp" />
