@@ -116,7 +116,7 @@
     <ClInclude Include="voice_manager.h">
       <Filter>Include files</Filter>
     </ClInclude>
-    <ClInclude Include="resource1.h">
+    <ClInclude Include="resource.h">
       <Filter>Include files</Filter>
     </ClInclude>
   </ItemGroup>
@@ -126,13 +126,13 @@
     </Library>
   </ItemGroup>
   <ItemGroup>
-    <ResourceCompile Include="wsl2rpc.rc">
-      <Filter>Resources files</Filter>
-    </ResourceCompile>
-  </ItemGroup>
-  <ItemGroup>
     <Image Include="wsl2rpc.ico">
       <Filter>Resources files</Filter>
     </Image>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="wsl2rpc.rc">
+      <Filter>Resources files</Filter>
+    </ResourceCompile>
   </ItemGroup>
 </Project>

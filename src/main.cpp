@@ -4,10 +4,12 @@
 #include <sstream>
 #include <cstdio>
 #include <thread>
+#include <exception>
 #include <algorithm>
 #include <tlhelp32.h>
 #include "discord_game_sdk.h"
 #include "discord.h"
+#include "resource.h"
 
 NOTIFYICONDATA nid;
 bool running = true;
@@ -103,22 +105,22 @@ bool IsActiveWindowWSL(const std::wstring& activeWindowTitle, const std::vector<
     return false;
 }
 
-void InitTrayIcon(HINSTANCE hInstance, HWND hWnd) {
+bool InitTrayIcon(HINSTANCE hInstance, HWND hWnd) {
     memset(&nid, 0, sizeof(nid));
     nid.cbSize = sizeof(NOTIFYICONDATA);
     nid.hWnd = hWnd;
     nid.uID = 1;
     nid.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
     nid.uCallbackMessage = WM_APP + 1;
-    nid.hIcon = (HICON)LoadImage(hInstance, L"wsl2rpc.ico", IMAGE_ICON, 0, 0, LR_LOADFROMFILE);
+    nid.hIcon = LoadIcon(hInstance, MAKEINTRESOURCE(IDI_ICON_WSL2RPC));
 
     if (!nid.hIcon) {
         MessageBox(NULL, L"Error: Could not load tray icon.", L"Error", MB_ICONERROR);
-        return;
+        return false;
     }
 
     wcscpy_s(nid.szTip, L"WSL Discord RPC");
-    Shell_NotifyIcon(NIM_ADD, &nid);
+    return Shell_NotifyIcon(NIM_ADD, &nid) != FALSE;
 }
 
 void ShowAboutWindow(HINSTANCE hInstance, HWND hParent) {
@@ -131,7 +133,7 @@ void ShowAboutWindow(HINSTANCE hInstance, HWND hParent) {
         return DefWindowProc(hWnd, message, wParam, lParam);
     };
     wc.hInstance = hInstance;
-    wc.hIcon = (HICON)LoadImage(hInstance, L"wsl2rpc.ico", IMAGE_ICON, 0, 0, LR_LOADFROMFILE);
+    wc.hIcon = LoadIcon(hInstance, MAKEINTRESOURCE(IDI_ICON_WSL2RPC));
     wc.lpszClassName = L"AboutWindow";
 
     RegisterClass(&wc);
@@ -139,7 +141,7 @@ void ShowAboutWindow(HINSTANCE hInstance, HWND hParent) {
     HWND hWnd = CreateWindowEx(
         0, wc.lpszClassName, L"About wsl2rpc",
         WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU,
-        CW_USEDEFAULT, CW_USEDEFAULT, 400, 300,
+        CW_USEDEFAULT, CW_USEDEFAULT, 400, 210,
         hParent, NULL, hInstance, NULL
     );
 
@@ -149,35 +151,31 @@ void ShowAboutWindow(HINSTANCE hInstance, HWND hParent) {
         DEFAULT_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI"
     );
 
+    RECT windowRect = {};
+    GetClientRect(hWnd, &windowRect);
+
     HWND hText = CreateWindowEx(
-        0, L"STATIC", L"Discord Rich Presence for WSL2 made in C++\nMade by Mokona59\nV1.0",
+        0, L"STATIC", L"Discord Rich Presence for WSL2 made in C++\nMade by Mokona59\nv1.1",
         WS_CHILD | WS_VISIBLE | SS_CENTER,
-        10, 10, 380, 100,
+        0, 10, windowRect.right, 60,
         hWnd, NULL, hInstance, NULL
     );
 
     SendMessage(hText, WM_SETFONT, (WPARAM)hFont, TRUE);
 
-    RECT textRect;
-    GetWindowRect(hText, &textRect);
-    int textHeight = textRect.bottom - textRect.top;
-    RECT windowRect;
-    GetClientRect(hWnd, &windowRect);
-
-    int spaceBelowText = windowRect.bottom - textHeight - 20;
-    int iconWidth = 128;
-    int iconHeight = 128;
+    int iconWidth = 64;
+    int iconHeight = 64;
     int iconX = (windowRect.right - iconWidth) / 2;
-    int iconY = textHeight + (spaceBelowText - iconHeight) / 2;
+    int iconY = 80;
 
     HWND hIcon = CreateWindowEx(
         0, L"STATIC", NULL,
-        WS_CHILD | WS_VISIBLE | SS_ICON,
+        WS_CHILD | WS_VISIBLE | SS_ICON | SS_CENTERIMAGE,
         iconX, iconY, iconWidth, iconHeight,
         hWnd, NULL, hInstance, NULL
     );
 
-    HICON hLoadedIcon = (HICON)LoadImage(hInstance, L"wsl2rpc.ico", IMAGE_ICON, iconWidth, iconHeight, LR_LOADFROMFILE);
+    HICON hLoadedIcon = (HICON)LoadImage(hInstance, MAKEINTRESOURCE(IDI_ICON_WSL2RPC), IMAGE_ICON, iconWidth, iconHeight, LR_SHARED);
     SendMessage(hIcon, STM_SETICON, (WPARAM)hLoadedIcon, 0);
 
     ShowWindow(hWnd, SW_SHOW);
@@ -240,10 +238,15 @@ bool IsDiscordRunning() {
     return false;
 }
 
- int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow) {
+int RunApplication(HINSTANCE hInstance) {
     if (!IsDiscordRunning()) {
-        MessageBox(NULL, L"Discord is not running. Please start Discord to enable Rich Presence.", L"wsl2rpc", MB_ICONWARNING);
-        return 0;
+        int choice = MessageBox(NULL, L"Discord needs to be open for Rich Presence to work. Open Discord, then click OK to continue.", L"wsl2rpc", MB_OKCANCEL | MB_ICONWARNING);
+        if (choice == IDCANCEL) {
+            return 0;
+        }
+        while (!IsDiscordRunning()) {
+            Sleep(1000);
+        }
     }
 
     discord::Core* core = nullptr;
@@ -255,6 +258,13 @@ bool IsDiscordRunning() {
         return -1;
     }
 
+    discord::Activity initialActivity{};
+    initialActivity.SetState("Windows");
+    initialActivity.SetDetails("Working on a Windows application");
+    initialActivity.GetAssets().SetLargeImage("windows");
+    initialActivity.GetAssets().SetLargeText("Windows detected");
+    core->ActivityManager().UpdateActivity(initialActivity, nullptr);
+    core->RunCallbacks();
     WNDCLASS wc = {};
     wc.lpfnWndProc = WndProc;
     wc.hInstance = hInstance;
@@ -262,7 +272,9 @@ bool IsDiscordRunning() {
     RegisterClass(&wc);
 
     HWND hWnd = CreateWindowEx(0, wc.lpszClassName, L"wsl2rpc", 0, 0, 0, 0, 0, NULL, NULL, hInstance, NULL);
-    InitTrayIcon(hInstance, hWnd);
+    if (!hWnd || !InitTrayIcon(hInstance, hWnd)) {
+        return 1;
+    }
 
     static int counter = 0;
     bool previousIsWSL = false;
@@ -305,7 +317,7 @@ bool IsDiscordRunning() {
         if (core) {
             discord::Activity activity{};
             activity.SetState(isWSL ? "WSL" : "Windows");
-            activity.SetDetails(isWSL ? ("Using " + std::string(activeWindowTitle.begin(), activeWindowTitle.end())).c_str() : "Working on Windows application");
+            activity.SetDetails(isWSL ? ("Using " + std::string(activeWindowTitle.begin(), activeWindowTitle.end())).c_str() : "Working on a Windows application");
             activity.GetAssets().SetLargeImage(isWSL ? "debian" : "windows");
             activity.GetAssets().SetLargeText(isWSL ? "WSL detected" : "Windows detected");
 
@@ -316,4 +328,24 @@ bool IsDiscordRunning() {
         std::this_thread::sleep_for(std::chrono::milliseconds(1000));
     }
     return 0;
+}
+
+[[noreturn]] void TerminateApplication() noexcept {
+    TerminateProcess(GetCurrentProcess(), 1);
+    ExitProcess(1);
+}
+
+LONG WINAPI HandleUnhandledException(EXCEPTION_POINTERS*) {
+    TerminateApplication();
+}
+
+int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
+    SetUnhandledExceptionFilter(HandleUnhandledException);
+    std::set_terminate(TerminateApplication);
+    try {
+        return RunApplication(hInstance);
+    } catch (...) {
+        Shell_NotifyIcon(NIM_DELETE, &nid);
+        return 1;
+    }
 }

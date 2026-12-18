@@ -1,0 +1,27 @@
+name: Build wsl2rpc
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: microsoft/setup-msbuild@v3
+
+      - name: Build Release
+        run: msbuild src/wsl2rpc.sln /m /p:Configuration=Release /p:Platform=x64
+
+      - name: Upload executable and DLL
+        uses: actions/upload-artifact@v4
+        with:
+          name: wsl2rpc-windows-x64
+          path: |
+            src/x64/Release/wsl2rpc.exe
+            src/x64/Release/discord_game_sdk.dll
+          if-no-files-found: error

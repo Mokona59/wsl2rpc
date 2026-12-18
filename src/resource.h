@@ -1,8 +1,8 @@
 //{{NO_DEPENDENCIES}}
-// fichier Include Microsoft Visual C++.
-// Utilisé par wsl2rpc.rc
+// Microsoft Visual C++ generated include file.
+// Used by wsl2rpc.rc
 //
-#define IDI_ICON1                       101
+#define IDI_ICON_WSL2RPC                       101
 
 // Next default values for new objects
 // 

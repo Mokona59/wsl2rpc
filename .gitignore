@@ -1,1 +1,3 @@
-.vs/
+/src/.vs/
+/src/wsl2rpc/
+/src/x64/

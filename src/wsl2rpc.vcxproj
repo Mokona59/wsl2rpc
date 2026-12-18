@@ -78,7 +78,7 @@
       <ConformanceMode>true</ConformanceMode>
     </ClCompile>
     <Link>
-      <SubSystem>Console</SubSystem>
+      <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
   </ItemDefinitionGroup>
@@ -92,7 +92,7 @@
       <ConformanceMode>true</ConformanceMode>
     </ClCompile>
     <Link>
-      <SubSystem>Console</SubSystem>
+      <SubSystem>Windows</SubSystem>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
@@ -107,7 +107,7 @@
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <Link>
-      <SubSystem>Console</SubSystem>
+      <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
   </ItemDefinitionGroup>
@@ -158,7 +158,7 @@
     <ClInclude Include="network_manager.h" />
     <ClInclude Include="overlay_manager.h" />
     <ClInclude Include="relationship_manager.h" />
-    <ClInclude Include="resource1.h" />
+    <ClInclude Include="resource.h" />
     <ClInclude Include="storage_manager.h" />
     <ClInclude Include="store_manager.h" />
     <ClInclude Include="types.h" />
@@ -169,12 +169,17 @@
     <Library Include="discord_game_sdk.dll.lib" />
   </ItemGroup>
   <ItemGroup>
-    <ResourceCompile Include="wsl2rpc.rc" />
+    <Image Include="wsl2rpc.ico" />
   </ItemGroup>
   <ItemGroup>
-    <Image Include="wsl2rpc.ico" />
+    <ResourceCompile Include="wsl2rpc.rc" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
+  <Target Name="CopyDiscordGameSdk" AfterTargets="Build">
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\discord_game_sdk.dll"
+          DestinationFolder="$(OutDir)"
+          SkipUnchangedFiles="true" />
+  </Target>
 </Project>
